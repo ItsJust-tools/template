@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **React Hook Deps**: Resolved all `react-hooks/exhaustive-deps` lint warnings in `packages/core/src/hooks/use-tool-state.ts` (destructured the memoized options object into stable values used by effect/callback dependency arrays) and `packages/core/src/hooks/use-export.ts` (added the memoized `engine` to dependency arrays), bringing `npm run lint` to zero warnings.
 - **Template Baseline**: Restored `main` to a coherent generic template. The app layer had drifted into a fully implemented tool (percentage calculator) with a mismatched BPM Tap Tempo README, failing typecheck, and a tool-specific `og.svg`. `README.md`, `src/tool/`, `src/app/tool-client.tsx`, `src/app/globals.css`, `public/og.svg` and the unit tests are back on the generic Notepad example; `package.json` identity (name/description/repository/homepage) restored to `template`.
 - **Fake Hotkey**: Removed the declared `Ctrl+Shift+E` "Export All" shortcut from `tool.config.ts` — no handler was ever wired for it, and the shortcut overlay listed it as if it worked. Added a comment so future implementations only declare shortcuts the ToolShell actually implements.
 - **Test Infra**: `vitest.setup.ts` now provides a `window.matchMedia` no-op polyfill for jsdom (ThemeScript/ThemeProvider/ToolShell call it during render), so tests no longer need per-file definitions.
