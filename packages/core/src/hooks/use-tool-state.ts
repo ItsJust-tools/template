@@ -38,9 +38,9 @@ function initStorageNamespace(): string {
 }
 
 /**
- * Hook that manages tool state with undo/redo, auto-save to localStorage,
- * and dirty-state tracking. Callers must treat state as immutable — never
- * mutate objects in-place or the dirty check will break.
+ * Hook that manages tool state with undo/redo, auto-save to localStorage, and
+ * dirty-state tracking. Callers must treat state as immutable — never mutate
+ * objects in-place or the dirty check will break.
  *
  * @param initial - The initial state value shown on first load.
  * @param options - Auto-save key, debounce, history limits, and schema version.
@@ -52,18 +52,32 @@ function initStorageNamespace(): string {
  */
 export function useToolState<T>(initial: T, options: Partial<AutoSaveOptions> = {}): ToolState<T> {
   const opts = useMemo(() => ({ ...defaultAutoSaveOptions, ...options }), [options]);
+  // Destructure into stable locals so effect/callback dependency arrays can
+  // reference individual values instead of the volatile `opts` object.
+  const {
+    key,
+    version,
+    enabled,
+    debounceMs,
+    maxWaitMs,
+    maxHistoryEntries,
+    onStorageWarning,
+    storageManager,
+    historyNamespace,
+  } = opts;
+  const historyStorageOpt = opts.historyStorage;
   const [storageNamespace] = useState(initStorageNamespace);
   const storage = useMemo(
     () =>
-      opts.storageManager ??
-      new StorageManager(`itsjust:${storageNamespace}:${opts.key}`, opts.version ?? '1.0.0'),
-    [opts.key, opts.version, opts.storageManager, storageNamespace]
+      storageManager ??
+      new StorageManager(`itsjust:${storageNamespace}:${key}`, version ?? '1.0.0'),
+    [storageManager, key, version, storageNamespace]
   );
   const historyStorage = useMemo(
-    () => opts.historyStorage ?? (typeof window !== 'undefined' ? localStorage : undefined),
-    [opts.historyStorage]
+    () => historyStorageOpt ?? (typeof window !== 'undefined' ? localStorage : undefined),
+    [historyStorageOpt]
   );
-  const historyPrefix = opts.historyNamespace ?? storageNamespace;
+  const historyPrefix = historyNamespace ?? storageNamespace;
   const [data, setDataInternal] = useState<T>(initial);
   const historyRef = useRef<T[]>([initial]);
   const futureRef = useRef<T[]>([]);
@@ -80,13 +94,13 @@ export function useToolState<T>(initial: T, options: Partial<AutoSaveOptions> = 
   // object (via functional update or direct assignment). Immutability is enforced
   // by the API contract — callers must never mutate state in-place.
   const isDirty = data !== savedData;
-  const maxHistory = Math.max(1, opts.maxHistoryEntries ?? 50);
+  const maxHistory = Math.max(1, maxHistoryEntries ?? 50);
 
   useEffect(() => {
-    if (!opts.enabled) return;
+    if (!enabled) return;
     try {
       if (!historyStorage) return;
-      const raw = historyStorage.getItem(HISTORY_KEY(`${historyPrefix}:${opts.key}`));
+      const raw = historyStorage.getItem(HISTORY_KEY(`${historyPrefix}:${key}`));
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.history) && parsed.history.length > 0) {
@@ -101,58 +115,58 @@ export function useToolState<T>(initial: T, options: Partial<AutoSaveOptions> = 
         }
       }
       // Fallback: load from storage manager if no history exists
-      const stored = storage.loadEntry<T>(opts.key, opts.version);
+      const stored = storage.loadEntry<T>(key, version);
       if (stored.status === 'ok' && stored.data !== null) {
         setDataInternal(stored.data);
         setSavedData(stored.data);
         historyRef.current = [stored.data];
       }
       if (stored.status === 'corrupt') {
-        console.warn(`[useToolState] Corrupt persisted state detected for "${opts.key}"`);
+        console.warn(`[useToolState] Corrupt persisted state detected for "${key}"`);
       }
     } catch {
       // ignore corrupted history/storage
     } finally {
       initializedRef.current = true;
     }
-  }, [opts.enabled, opts.key, opts.version, storage, historyPrefix, historyStorage]);
+  }, [enabled, key, version, storage, historyPrefix, historyStorage]);
 
   // Persist history on change
   const persistHistory = useCallback(async () => {
     try {
       if (!historyStorage) return false;
       historyStorage.setItem(
-        HISTORY_KEY(`${historyPrefix}:${opts.key}`),
+        HISTORY_KEY(`${historyPrefix}:${key}`),
         JSON.stringify({ history: historyRef.current, future: futureRef.current })
       );
       return true;
     } catch (error) {
       const reason = classifyStorageError(error);
       if (reason === 'quota') {
-        console.warn(`[useToolState] Quota exceeded persisting history for "${opts.key}"`);
+        console.warn(`[useToolState] Quota exceeded persisting history for "${key}"`);
       } else {
-        console.warn(`[useToolState] Failed to persist history for "${opts.key}"`, error);
+        console.warn(`[useToolState] Failed to persist history for "${key}"`, error);
       }
-      opts.onStorageWarning?.(reason);
+      onStorageWarning?.(reason);
       return false;
     }
-  }, [opts.key, historyPrefix, historyStorage, opts.onStorageWarning]);
+  }, [key, historyPrefix, historyStorage, onStorageWarning]);
 
   useEffect(() => {
-    if (!opts.enabled) return;
+    if (!enabled) return;
     if (!initializedRef.current) return;
     const now = Date.now();
     if (firstDirtyAtRef.current === null) {
       firstDirtyAtRef.current = now;
     }
     const elapsed = now - firstDirtyAtRef.current;
-    const remainingMaxWait = Math.max(0, opts.maxWaitMs - elapsed);
-    const delay = Math.min(opts.debounceMs, remainingMaxWait);
+    const remainingMaxWait = Math.max(0, maxWaitMs - elapsed);
+    const delay = Math.min(debounceMs, remainingMaxWait);
 
     timerRef.current = setTimeout(async () => {
       setIsSaving(true);
       try {
-        await storage.save(opts.key, data, opts.version);
+        await storage.save(key, data, version);
         setSavedData(data);
         setLastSaved(new Date().toISOString());
         await persistHistory();
@@ -160,9 +174,9 @@ export function useToolState<T>(initial: T, options: Partial<AutoSaveOptions> = 
       } catch (error) {
         const reason = classifyStorageError(error);
         if (reason === 'quota') {
-          console.warn(`[useToolState] Quota exceeded saving state for "${opts.key}"`);
+          console.warn(`[useToolState] Quota exceeded saving state for "${key}"`);
         }
-        opts.onStorageWarning?.(reason);
+        onStorageWarning?.(reason);
       } finally {
         setIsSaving(false);
       }
@@ -172,24 +186,25 @@ export function useToolState<T>(initial: T, options: Partial<AutoSaveOptions> = 
     };
   }, [
     data,
-    opts.enabled,
-    opts.debounceMs,
-    opts.maxWaitMs,
-    opts.key,
-    opts.version,
+    enabled,
+    debounceMs,
+    maxWaitMs,
+    key,
+    version,
     persistHistory,
     storage,
+    onStorageWarning,
   ]);
 
   // Clear timer when auto-save is disabled
   useEffect(() => {
-    if (!opts.enabled && timerRef.current) {
+    if (!enabled && timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
       firstDirtyAtRef.current = null;
       setIsSaving(false);
     }
-  }, [opts.enabled]);
+  }, [enabled]);
 
   // Warn before closing if there are unsaved changes
   useEffect(() => {
@@ -258,18 +273,18 @@ export function useToolState<T>(initial: T, options: Partial<AutoSaveOptions> = 
     if (timerRef.current) clearTimeout(timerRef.current);
     setIsSaving(true);
     try {
-      await storage.save(opts.key, data, opts.version);
+      await storage.save(key, data, version);
       setSavedData(data);
       setLastSaved(new Date().toISOString());
       await persistHistory();
       firstDirtyAtRef.current = null;
     } catch (error) {
       // storage failure is silent by design — caller can observe isDirty
-      opts.onStorageWarning?.(classifyStorageError(error));
+      onStorageWarning?.(classifyStorageError(error));
     } finally {
       setIsSaving(false);
     }
-  }, [opts.key, opts.version, data, persistHistory, storage, opts.onStorageWarning]);
+  }, [key, version, data, persistHistory, storage, onStorageWarning]);
 
   return {
     data,
