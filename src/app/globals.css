@@ -1,22 +1,6 @@
 @import 'tailwindcss';
 @import '@itsjust/core/styles.css';
 
-/*
- * CSS PERFORMANCE POLICY (issue #128)
- * -----------------------------------
- * NEVER use the generic `transition-all` utility (or `transition: all`).
- * `all` forces the browser to animate expensive layout properties (`width`,
- * `height`, `margin`, `padding`), triggering composite recalculations and
- * 60fps frame drops on lower-powered devices.
- *
- * Always target specific composite-friendly properties instead:
- *   - `transition-colors`  -> color, background-color, border-color
- *   - `transition-opacity` -> opacity
- *   - `transition-transform` -> transform
- *
- * Existing transitions in this codebase follow this rule; keep it that way.
- */
-
 :root {
   --background: #f1f5f9;
   --foreground: #0f172a;
@@ -540,9 +524,9 @@ body {
   color: var(--accent);
 }
 
-/* --- Converter Canvas --- */
+/* --- Notepad Canvas --- */
 
-.converter-canvas {
+.notepad-canvas {
   width: 100%;
   height: 100%;
   min-height: 100%;
@@ -552,7 +536,7 @@ body {
   overflow: hidden;
 }
 
-.converter-textarea {
+.notepad-textarea {
   flex: 1;
   width: 100%;
   min-height: 100%;
@@ -567,14 +551,14 @@ body {
   caret-color: var(--accent);
 }
 
-.converter-textarea::placeholder {
+.notepad-textarea::placeholder {
   color: var(--muted);
   opacity: 0.6;
 }
 
-/* --- Converter Toolbar --- */
+/* --- Notepad Toolbar --- */
 
-.converter-toolbar {
+.notepad-toolbar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -583,9 +567,9 @@ body {
   border-left: 1px solid var(--border);
 }
 
-/* --- Converter Sidebar --- */
+/* --- Notepad Sidebar --- */
 
-.converter-sidebar {
+.notepad-sidebar {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -700,14 +684,14 @@ body {
     overflow: visible !important;
   }
 
-  .converter-canvas {
+  .notepad-canvas {
     overflow: visible !important;
     height: auto !important;
     min-height: 0 !important;
     background: #fff !important;
   }
 
-  .converter-textarea {
+  .notepad-textarea {
     flex: none !important;
     min-height: 0 !important;
     height: auto !important;
@@ -726,7 +710,7 @@ body {
     overflow-wrap: anywhere !important;
   }
 
-  .converter-textarea::placeholder {
+  .notepad-textarea::placeholder {
     color: transparent !important;
   }
 }
@@ -816,41 +800,4 @@ body {
   text-decoration: underline;
   font-weight: 600;
   margin-left: 0.25rem;
-}
-
-/* --- BPM Tap Tempo tool styles --- */
-
-.tap-pad {
-  min-width: 220px;
-  min-height: 180px;
-  padding: 1.5rem 2rem;
-  border-radius: 1rem;
-  border: 2px solid var(--accent);
-  background: var(--card);
-  transition:
-    transform 0.08s ease-out,
-    background-color 0.08s ease-out,
-    box-shadow 0.08s ease-out;
-  touch-action: manipulation;
-  user-select: none;
-}
-
-.tap-pad-pulse,
-.tap-pad:active {
-  transform: scale(0.97);
-  background: var(--accent-subtle);
-  box-shadow: 0 0 0 6px var(--accent-subtle);
-}
-
-.tap-target {
-  min-height: 100%;
-  outline-offset: -2px;
-}
-
-@media print {
-  .tap-pad,
-  .tap-target {
-    border-color: #333;
-    background: #fff;
-  }
 }

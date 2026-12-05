@@ -38,21 +38,7 @@ vi.mock('@itsjust/core', () => ({
   ),
   useTool: () => ({
     state: {
-      data: {
-        mode: 'of',
-        percentageOf: '20',
-        ofBase: '150',
-        changeFrom: '80',
-        changeTo: '100',
-        reversePart: '30',
-        reversePercent: '15',
-        addSubValue: '250',
-        addSubPercent: '20',
-        addSubOp: 'add',
-        compoundA: '20',
-        compoundB: '30',
-        history: [],
-      },
+      data: { text: 'Hello' },
       setData: mockSetData,
       isDirty: false,
       lastSaved: 'just now',
@@ -68,41 +54,20 @@ vi.mock('@itsjust/core', () => ({
 
 vi.mock('@/tool', () => ({
   toolConfig: {
-    id: '1795287972',
-    name: 'Percentage Calculator',
+    id: 'simple-notepad',
+    name: 'Notepad',
     version: '1.0.0',
     features: { sidebar: true },
-    theme: { brand: 'Percentage Calculator' },
+    theme: { brand: 'Notepad' },
   },
   templateBaseVersion: '1.1.0',
-  Canvas: ({ state }: { state: Record<string, unknown> }) => <div>canvas:{String(state.mode)}</div>,
-  Toolbar: () => <div>toolbar</div>,
-  Sidebar: () => <div>sidebar</div>,
-  summaryText: () => 'summary',
-}));
-
-vi.mock('@/tool/tool-definition', () => ({
-  percentageCalculatorTool: {
+  notepadTool: {
     serialize: (state: unknown) => JSON.stringify(state),
-    deserialize: () => ({
-      success: true,
-      data: {
-        mode: 'of',
-        percentageOf: '20',
-        ofBase: '150',
-        changeFrom: '80',
-        changeTo: '100',
-        reversePart: '30',
-        reversePercent: '15',
-        addSubValue: '250',
-        addSubPercent: '20',
-        addSubOp: 'add',
-        compoundA: '20',
-        compoundB: '30',
-        history: [],
-      },
-    }),
+    deserialize: () => ({ success: true, data: { text: 'From Shared Url' } }),
   },
+  ToolCanvas: ({ text }: { text: string }) => <div>canvas:{text}</div>,
+  ToolToolbar: () => <div>toolbar</div>,
+  ToolSidebar: ({ text }: { text: string }) => <div>sidebar:{text}</div>,
 }));
 
 describe('app client and help page', () => {
