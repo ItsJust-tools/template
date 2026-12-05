@@ -1,5 +1,25 @@
 import '@testing-library/jest-dom/vitest';
 
+// jsdom does not implement window.matchMedia. ThemeScript, ThemeProvider and
+// ToolShell all call it during render, so provide a minimal no-op default
+// once here instead of defining it in every test.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
+
 // Prevent jsdom navigation errors from anchor clicks in export tests
 const originalClick = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {

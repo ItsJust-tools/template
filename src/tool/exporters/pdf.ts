@@ -1,5 +1,4 @@
 import type { Exporter } from '@itsjust/core';
-import { sanitizeFilename } from '@itsjust/core';
 import { formatExportError, throwIfAborted } from './utils';
 
 function collectStyles(): string {
@@ -27,7 +26,7 @@ function createPrintClone(element: HTMLElement): string {
   const textarea = clone.querySelector('textarea');
   if (textarea instanceof HTMLTextAreaElement && textarea.parentNode) {
     const replacement = document.createElement('div');
-    replacement.className = 'converter-textarea-replacement';
+    replacement.className = 'notepad-textarea-replacement';
     replacement.textContent = textarea.value;
 
     const computed = window.getComputedStyle(textarea);
@@ -116,14 +115,14 @@ const pdfExporter: Exporter = {
       return {
         success: true,
         data: null,
-        filename: sanitizeFilename(options.filename ?? `export-${Date.now()}.pdf`),
+        filename: options.filename ?? `export-${Date.now()}.pdf`,
         format: 'pdf',
       };
     } catch (error) {
       return {
         success: false,
         data: null,
-        filename: sanitizeFilename(options.filename ?? `export-${Date.now()}.pdf`),
+        filename: options.filename ?? `export-${Date.now()}.pdf`,
         format: 'pdf',
         error: formatExportError(error, 'PDF'),
       };

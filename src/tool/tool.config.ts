@@ -1,44 +1,33 @@
 import type { ToolConfig } from '@itsjust/core';
+import packageJson from '../../package.json';
+
+export const templateBaseVersion = packageJson.version;
 
 const toolConfig = {
-  id: '1795287972',
-  name: 'Percentage Calculator',
-  description:
-    'Compute X% of Y, percentage change, reverse percentages, add/subtract percentages and compound percentages, with step-by-step explanations, history and shareable URL state.',
-  version: '1.0.0',
-  exportFormats: ['png', 'jpeg', 'webp', 'pdf'],
+  id: 'simple-notepad',
+  name: 'Notepad',
+  description: 'A clean, distraction-free notepad. Write, edit, and export your notes instantly.',
+  version: '1.3.0',
+  exportFormats: ['json', 'png', 'jpeg', 'webp', 'pdf'],
   features: {
     export: true,
     autoSave: true,
-    undoRedo: false,
+    undoRedo: true,
     sidebar: true,
     statusBar: true,
     darkMode: true,
   },
   theme: {
-    accent: '#8b5cf6',
-    accentHover: '#7c3aed',
-    accentSubtle: 'rgba(139, 92, 246, 0.12)',
-    brand: 'Percentage Calculator',
-    icon: '％',
+    accent: '#10b981',
+    accentHover: '#059669',
+    accentSubtle: 'rgba(16, 185, 129, 0.08)',
+    brand: 'Notepad',
+    icon: '\u{1F4DD}',
   },
-  shortcuts: [
-    {
-      title: 'Percentage Calculator',
-      shortcuts: [
-        { keys: 'O', label: 'X% of Y', description: 'switch to percentage-of mode' },
-        { keys: 'C', label: 'Change', description: 'switch to percentage-change mode' },
-        { keys: 'R', label: 'Reverse', description: 'switch to reverse-percentage mode' },
-        { keys: 'A', label: 'Add / subtract', description: 'switch to add/subtract mode' },
-        { keys: 'P', label: 'Compound', description: 'switch to compound mode' },
-        {
-          keys: 'Y',
-          label: 'Copy result',
-          description: 'copy the current result to the clipboard',
-        },
-      ],
-    },
-  ],
+  // Declare only shortcuts that the ToolShell actually implements (see
+  // packages/core/src/components/tool-shell/tool-shell-shortcuts.ts). Declared
+  // shortcuts without a working handler are fake hotkeys — never add them.
+  shortcuts: [],
 } satisfies ToolConfig;
 
 export default toolConfig;

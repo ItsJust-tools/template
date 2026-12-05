@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
+### Fixed
 
-- **BPM Tap Tempo (v1.0.0)**: First release — tap-tempo BPM computation with sliding tap window, 2s idle reset, interval statistics with min/max confidence range, preset tempo grid (60/90/120/150/180), Web Audio click feedback, clipboard copy, keyboard shortcuts, shareable URL state, and .itsjust.json import/export.
+- **Template Baseline**: Restored `main` to a coherent generic template. The app layer had drifted into a fully implemented tool (percentage calculator) with a mismatched BPM Tap Tempo README, failing typecheck, and a tool-specific `og.svg`. `README.md`, `src/tool/`, `src/app/tool-client.tsx`, `src/app/globals.css`, `public/og.svg` and the unit tests are back on the generic Notepad example; `package.json` identity (name/description/repository/homepage) restored to `template`.
+- **Fake Hotkey**: Removed the declared `Ctrl+Shift+E` "Export All" shortcut from `tool.config.ts` — no handler was ever wired for it, and the shortcut overlay listed it as if it worked. Added a comment so future implementations only declare shortcuts the ToolShell actually implements.
+- **Test Infra**: `vitest.setup.ts` now provides a `window.matchMedia` no-op polyfill for jsdom (ThemeScript/ThemeProvider/ToolShell call it during render), so tests no longer need per-file definitions.
+- **Dead Code**: Removed the orphaned root-level `e2e/core-workflows.spec.ts` (outside the Playwright `testDir` `__tests__/e2e`, asserting the wrong page title) and the stale `src/tool/ui-shared.ts` + percentage calculator components/tests.
 
 ### Added
 
@@ -18,18 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Accessibility (WCAG 2.2 AAA)**: Moved the `id="main-content"` skip-link target from the ToolShell container to the tool canvas `<main>` wrapper so the "Skip to content" bypass link (in `src/app/layout.tsx`) jumps keyboard and screen-reader users directly to the primary canvas/input controls, bypassing the header/nav. Updated the internal ToolShell skip link to point to `#main-content`.
 - **Build**: Fixed DTS build failure (TS5101: baseUrl deprecation) by adding `ignoreDeprecations: "6.0"` to tsconfigs.
 - **core/package.json**: Fixed export condition order to suppress tsup warnings (types before import/require).
 - Updated all outdated dependencies to latest compatible versions.
-
-### Documentation
-
-- **core**: Added comprehensive JSDoc documentation to all public API types (`ToolConfig`, `ToolState`, `ExportOptions`, `ShareData`, `StorageData`).
-- **core**: Added JSDoc to engine classes (`StorageManager`, `ExportEngine`) with usage examples.
-- **core**: Added JSDoc to hooks (`useRelativeTime`, `useDragAndDropImport`, `useStorage`).
-- **core**: Added JSDoc to barrel re-export files for better IDE discoverability.
-- **core**: Added JSDoc to `ErrorBoundary`, `ToastProvider`, `JsonExporter` components.
 
 ## [1.4.0] - 2026-05-23
 

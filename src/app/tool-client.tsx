@@ -1,29 +1,24 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ToolShell, useTool, ImportExport } from '@itsjust/core';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
-import { toolConfig, templateBaseVersion, Canvas, Toolbar, Sidebar, summaryText } from '@/tool';
-import { percentageCalculatorTool } from '@/tool/tool-definition';
-import type { ToolState } from '@/tool/types';
+import {
+  toolConfig,
+  templateBaseVersion,
+  notepadTool,
+  ToolCanvas,
+  ToolToolbar,
+  ToolSidebar,
+} from '@/tool';
+
+const DEFAULT_FONT_SIZE = 16;
+const MIN_FONT_SIZE = 8;
+const MAX_FONT_SIZE = 72;
 
 export default function ToolClient() {
-  const ToolShellCompat = ToolShell as unknown as ComponentType<Record<string, unknown>> & {
-    Toolbar?: ComponentType<{ children?: ReactNode }>;
-    Body?: ComponentType<{ children?: ReactNode }>;
-    Sidebar?: ComponentType<{ children?: ReactNode }>;
-    Canvas?: ComponentType<{ children?: ReactNode }>;
-    StatusBar?: ComponentType<{ children?: ReactNode }>;
-  };
   const canvasRef = useRef<HTMLDivElement>(null);
-  const tool = useTool<ToolState>(percentageCalculatorTool, canvasRef);
+  const tool = useTool(notepadTool, canvasRef);
   const setToolData = tool.state.setData;
   const showToast = tool.toast;
   const [isSharing, setIsSharing] = useState(false);
@@ -31,16 +26,26 @@ export default function ToolClient() {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(
     () => typeof window !== 'undefined' && window.innerWidth > 768 && toolConfig.features.sidebar
   );
+  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
 
-  const title = toolConfig.name;
-  const state = tool.state.data;
+  const title = tool.state.data.title?.trim() || toolConfig.name;
+  const [isEditingBrand, setIsEditingBrand] = useState(false);
+  const [editValue, setEditValue] = useState(title);
 
-  const handleStateChange = useCallback(
-    (updater: (prev: ToolState) => ToolState) => {
-      setToolData(updater);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+
+  const handleTextChange = useCallback(
+    (text: string) => {
+      setToolData((prev) => ({ ...prev, text }));
     },
     [setToolData]
   );
+
+  const handleFontSizeChange = useCallback((delta: number) => {
+    setFontSize((prev) => Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, prev + delta)));
+  }, []);
 
   useEffect(() => {
     if (hasLoadedSharedState.current) return;
@@ -52,7 +57,7 @@ export default function ToolClient() {
       const serialized = decompressFromEncodedURIComponent(encodedState);
       if (!serialized) throw new Error('Invalid shared URL');
       const parsed: unknown = JSON.parse(serialized);
-      const deserialized = percentageCalculatorTool.deserialize(parsed);
+      const deserialized = notepadTool.deserialize(parsed);
       if (!deserialized.success) throw new Error(deserialized.error);
       setToolData(deserialized.data);
       showToast('Loaded state from shared URL', 'success');
@@ -62,20 +67,10 @@ export default function ToolClient() {
     }
   }, [setToolData, showToast]);
 
-  const handleCopyResult = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(`${title}\n${summaryText(state)}`);
-      showToast('Result copied to clipboard', 'success');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to copy result';
-      showToast(message, 'error');
-    }
-  }, [showToast, state, title]);
-
   const handleShare = useCallback(async () => {
     setIsSharing(true);
     try {
-      const serialized = percentageCalculatorTool.serialize(state);
+      const serialized = notepadTool.serialize(tool.state.data);
       const encodedState = compressToEncodedURIComponent(serialized);
       if (!encodedState) throw new Error('Failed to encode state for URL');
       const url = new URL(window.location.href);
@@ -101,16 +96,34 @@ export default function ToolClient() {
     } finally {
       setIsSharing(false);
     }
-  }, [showToast, state, title]);
+  }, [showToast, tool.state.data, title]);
+
+  const toolbarActions = useMemo(
+    () => ({
+      ...tool.toolbarActions,
+      onBrandClick: () => {
+        setEditValue(title);
+        setIsEditingBrand(true);
+      },
+      isBrandEditing: isEditingBrand,
+      brandValue: isEditingBrand ? editValue : title,
+      onBrandChange: (value: string) => setEditValue(value),
+      onBrandCommit: () => {
+        const trimmed = editValue.trim();
+        setToolData((prev) => ({ ...prev, title: trimmed || undefined }));
+        setIsEditingBrand(false);
+      },
+      onBrandCancel: () => {
+        setEditValue(title);
+        setIsEditingBrand(false);
+      },
+    }),
+    [tool.toolbarActions, isEditingBrand, editValue, title, setToolData]
+  );
 
   const toolbarContent = (
     <>
-      <Toolbar
-        state={state}
-        onChange={(next) => setToolData(() => next)}
-        onClear={() => setToolData((prev) => ({ ...prev, history: [] }))}
-        onCopy={() => void handleCopyResult()}
-      />
+      <ToolToolbar />
       <ImportExport
         formats={tool.supportedFormats}
         onExport={tool.handleExport}
@@ -122,21 +135,21 @@ export default function ToolClient() {
     </>
   );
 
-  const sidebarContent = <Sidebar state={state} onChange={(next) => setToolData(() => next)} />;
+  const sidebarContent = (
+    <ToolSidebar
+      text={tool.state.data.text}
+      fontSize={fontSize}
+      onFontSizeChange={handleFontSizeChange}
+    />
+  );
 
   const canvasContent = (
-    <div ref={canvasRef}>
-      <Canvas
-        state={state}
-        onChange={(next) => setToolData(() => next)}
-        onSaveHistory={(text) =>
-          setToolData((prev) => ({
-            ...prev,
-            history: [{ text, createdAt: new Date().toISOString() }, ...prev.history].slice(0, 20),
-          }))
-        }
-      />
-    </div>
+    <ToolCanvas
+      canvasRef={canvasRef}
+      text={tool.state.data.text}
+      fontSize={fontSize}
+      onChange={handleTextChange}
+    />
   );
 
   const statusBarContent = (
@@ -155,9 +168,7 @@ export default function ToolClient() {
           'Ready'
         )}
       </span>
-      <span className="status-slot status-slot-mode">{state.mode}</span>
-      <span className="status-slot status-slot-summary">{summaryText(state)}</span>
-      <span className="status-slot status-slot-history">{state.history.length} saved</span>
+      <span className="status-slot status-slot-font-size">{fontSize}px</span>
       <span className="status-slot status-slot-tool-version">Tool v{toolConfig.version}</span>
       <span className="status-slot status-slot-template-version">
         Template v{templateBaseVersion}
@@ -165,51 +176,16 @@ export default function ToolClient() {
     </>
   );
 
-  const hasLegacySections = Boolean(
-    ToolShellCompat.Toolbar &&
-    ToolShellCompat.Body &&
-    ToolShellCompat.Sidebar &&
-    ToolShellCompat.Canvas &&
-    ToolShellCompat.StatusBar
-  );
-
   return (
-    <ToolShellCompat
+    <ToolShell
       config={toolConfig}
+      actions={toolbarActions}
       sidebarOpen={sidebarOpen}
       onSidebarChange={setSidebarOpen}
       toolbar={toolbarContent}
       sidebar={sidebarContent}
       canvas={canvasContent}
       statusBar={statusBarContent}
-    >
-      {hasLegacySections
-        ? (() => {
-            const ToolbarSection = ToolShellCompat.Toolbar as ComponentType<{
-              children?: ReactNode;
-            }>;
-            const BodySection = ToolShellCompat.Body as ComponentType<{ children?: ReactNode }>;
-            const SidebarSection = ToolShellCompat.Sidebar as ComponentType<{
-              children?: ReactNode;
-            }>;
-            const CanvasSection = ToolShellCompat.Canvas as ComponentType<{
-              children?: ReactNode;
-            }>;
-            const StatusBarSection = ToolShellCompat.StatusBar as ComponentType<{
-              children?: ReactNode;
-            }>;
-            return (
-              <>
-                <ToolbarSection>{toolbarContent}</ToolbarSection>
-                <BodySection>
-                  <SidebarSection>{sidebarContent}</SidebarSection>
-                  <CanvasSection>{canvasContent}</CanvasSection>
-                </BodySection>
-                <StatusBarSection>{statusBarContent}</StatusBarSection>
-              </>
-            );
-          })()
-        : null}
-    </ToolShellCompat>
+    />
   );
 }
