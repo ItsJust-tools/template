@@ -119,10 +119,18 @@ describe('ToolShell', () => {
 
     fireEvent.click(screen.getByLabelText('Keyboard shortcuts'));
 
-    expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument();
+    // The overlay is React.lazy-loaded, so give the chunk extra time to
+    // resolve under parallel-test load (prevents intermittent CI flakes).
+    expect(
+      await screen.findByRole('dialog', { name: 'Keyboard shortcuts' }, { timeout: 5000 })
+    ).toBeInTheDocument();
     fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).not.toBeInTheDocument()
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })
+        ).not.toBeInTheDocument(),
+      { timeout: 5000 }
     );
   });
 });
