@@ -9,6 +9,18 @@ HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
   return originalClick.call(this);
 };
 
+// jsdom does not fully implement the object URL API (its shim broke in jsdom 31)
+const objectUrls = new Map<string, Blob>();
+let objectUrlCounter = 0;
+URL.createObjectURL = (blob: Blob) => {
+  const url = `blob:http://localhost/${Date.now()}-${objectUrlCounter++}`;
+  objectUrls.set(url, blob);
+  return url;
+};
+URL.revokeObjectURL = (url: string) => {
+  objectUrls.delete(url);
+};
+
 if (!Blob.prototype.text) {
   Object.defineProperty(Blob.prototype, 'text', {
     value: function text(this: Blob): Promise<string> {
