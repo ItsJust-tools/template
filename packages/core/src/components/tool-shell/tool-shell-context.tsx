@@ -32,6 +32,8 @@ export interface ToolbarActions {
   onBrandCancel?: () => void;
   /** Open the keyboard shortcuts overlay. */
   onShowShortcuts?: () => void;
+  /** Toggle dark mode (provided by the shell when `features.darkMode` is set). */
+  onToggleTheme?: () => void;
 }
 
 export interface ShellContextValue {

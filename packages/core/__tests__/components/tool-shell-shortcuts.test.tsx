@@ -136,6 +136,87 @@ describe('useKeyboardShortcuts', () => {
     expect(preventDefault).toHaveBeenCalled();
   });
 
+  it('calls onToggleTheme on Ctrl+D', () => {
+    const onToggleTheme = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ onToggleTheme }, vi.fn()));
+
+    const handler = vi
+      .mocked(window.addEventListener)
+      .mock.calls.find(([event]) => event === 'keydown')?.[1] as EventListener;
+
+    handler(new KeyboardEvent('keydown', { key: 'd', ctrlKey: true }));
+    expect(onToggleTheme).toHaveBeenCalled();
+  });
+
+  it('calls onExport with the default format on Ctrl+E', () => {
+    const onExport = vi.fn();
+    renderHook(() =>
+      useKeyboardShortcuts({ onExport, supportedFormats: ['json', 'png'] }, vi.fn())
+    );
+
+    const handler = vi
+      .mocked(window.addEventListener)
+      .mock.calls.find(([event]) => event === 'keydown')?.[1] as EventListener;
+
+    handler(new KeyboardEvent('keydown', { key: 'e', ctrlKey: true }));
+    expect(onExport).toHaveBeenCalledWith('json');
+  });
+
+  it('falls back to json on Ctrl+E when no supported formats are given', () => {
+    const onExport = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ onExport }, vi.fn()));
+
+    const handler = vi
+      .mocked(window.addEventListener)
+      .mock.calls.find(([event]) => event === 'keydown')?.[1] as EventListener;
+
+    handler(new KeyboardEvent('keydown', { key: 'e', ctrlKey: true }));
+    expect(onExport).toHaveBeenCalledWith('json');
+  });
+
+  it('keeps Ctrl+Shift+Z redo working for uppercase Shift keys', () => {
+    const onRedo = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ onRedo }, vi.fn()));
+
+    const handler = vi
+      .mocked(window.addEventListener)
+      .mock.calls.find(([event]) => event === 'keydown')?.[1] as EventListener;
+
+    // Browsers report `event.key` as uppercase when Shift is held.
+    const event = new KeyboardEvent('keydown', { key: 'Z', shiftKey: true, ctrlKey: true });
+    handler(event);
+    expect(onRedo).toHaveBeenCalled();
+  });
+
+  it('lets native text undo win while typing in an input', () => {
+    const onUndo = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ onUndo }, vi.fn()));
+
+    const handler = vi
+      .mocked(window.addEventListener)
+      .mock.calls.find(([event]) => event === 'keydown')?.[1] as EventListener;
+
+    const input = document.createElement('input');
+    const event = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true });
+    Object.defineProperty(event, 'target', { value: input });
+    handler(event);
+    expect(onUndo).not.toHaveBeenCalled();
+  });
+
+  it('calls onShowShortcuts on bare ? outside editable fields', () => {
+    const onShowShortcuts = vi.fn();
+    renderHook(() => useKeyboardShortcuts({}, onShowShortcuts));
+
+    const handler = vi
+      .mocked(window.addEventListener)
+      .mock.calls.find(([event]) => event === 'keydown')?.[1] as EventListener;
+
+    const event = new KeyboardEvent('keydown', { key: '?' });
+    Object.defineProperty(event, 'target', { value: document.body });
+    handler(event);
+    expect(onShowShortcuts).toHaveBeenCalled();
+  });
+
   it('ignores keys without modifier', () => {
     const onUndo = vi.fn();
     renderHook(() => useKeyboardShortcuts({ onUndo }, vi.fn()));
